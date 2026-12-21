@@ -11,7 +11,6 @@ using Soenneker.Utils.HttpClientCache.Abstract;
 
 namespace Soenneker.Temporal.HttpClients;
 
-/// <inheritdoc cref="ITemporalOpenApiHttpClient" />
 public sealed class TemporalOpenApiHttpClient : ITemporalOpenApiHttpClient
 {
     private readonly IHttpClientCache _httpClientCache;
@@ -44,9 +43,6 @@ public sealed class TemporalOpenApiHttpClient : ITemporalOpenApiHttpClient
         }, cancellationToken);
     }
 
-    /// <summary>
-    /// Releases resources used by the current instance.
-    /// </summary>
     private static string CreateCacheKey()
     {
         Span<byte> bytes = stackalloc byte[16];
@@ -59,10 +55,6 @@ public sealed class TemporalOpenApiHttpClient : ITemporalOpenApiHttpClient
         _httpClientCache.RemoveSync(_cacheKey);
     }
 
-    /// <summary>
-    /// Asynchronously releases resources used by the current instance.
-    /// </summary>
-    /// <returns>A task that represents the asynchronous operation.</returns>
     public ValueTask DisposeAsync()
     {
         return _httpClientCache.Remove(_cacheKey);
