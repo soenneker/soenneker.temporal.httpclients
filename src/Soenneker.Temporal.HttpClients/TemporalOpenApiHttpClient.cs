@@ -16,7 +16,7 @@ public sealed class TemporalOpenApiHttpClient : ITemporalOpenApiHttpClient
 {
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
-    private readonly string _cacheKey = $"{nameof(TemporalOpenApiHttpClient)}-{Guid.NewGuid():N}";
+    private readonly string _cacheKey = CreateCacheKey();
 
     public TemporalOpenApiHttpClient(IHttpClientCache httpClientCache, IConfiguration config)
     {
@@ -30,8 +30,8 @@ public sealed class TemporalOpenApiHttpClient : ITemporalOpenApiHttpClient
         {
             var apiKey = state.config.GetStringStrict("Temporal:ApiKey");
             string authHeaderName = state.config["Temporal:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = state.config["Temporal:AuthHeaderValueTemplate"] ?? "Bearer {token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = state.config["Temporal:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? "Bearer " + apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             return new HttpClientOptions
             {
@@ -47,6 +47,13 @@ public sealed class TemporalOpenApiHttpClient : ITemporalOpenApiHttpClient
     /// <summary>
     /// Releases resources used by the current instance.
     /// </summary>
+    private static string CreateCacheKey()
+    {
+        Span<byte> bytes = stackalloc byte[16];
+        Guid.NewGuid().TryWriteBytes(bytes);
+        return System.Buffers.Text.Base64Url.EncodeToString(bytes);
+    }
+
     public void Dispose()
     {
         _httpClientCache.RemoveSync(_cacheKey);
